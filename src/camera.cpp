@@ -11,7 +11,6 @@
  **/
 
 #include "camera.h"
-#include "cameraobserver.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/common.hpp>
@@ -38,7 +37,7 @@ glm::mat4 Camera::getProjection() const {
 
 void Camera::setProjection(const glm::mat4& newProjection) {
     projection = newProjection;
-    notify();
+    notifyAll();
 }
 
 glm::vec3 Camera::getPosition() const {
@@ -53,22 +52,6 @@ glm::vec2 Camera::getResolution() const {
     return this->resolution;
 }
 
-void Camera::attach(CameraObserver* o) {
-    observers.push_back(o);
-    o->onCameraChanged(*this);
-}
-
-void Camera::detach(CameraObserver* o) {
-    observers.erase(std::remove(observers.begin(), observers.end(), o), observers.end());
-}
-
-void Camera::notify() const {
-    auto copy = observers;
-    for (auto* o : copy) {
-        o->onCameraChanged(*this);
-    }
-}
-
 void Camera::updateView() {
     front = glm::normalize(glm::vec3(
         cos(yaw) * cos(pitch),
@@ -78,7 +61,7 @@ void Camera::updateView() {
 
     view = glm::lookAt(eye, eye + front, up);
     view = glm::scale(view, glm::vec3{-1.0f, 1.0f, 1.0f});
-    notify();
+    notifyAll();
 }
 
 void Camera::rotate(float deltaYaw, float deltaPitch) {

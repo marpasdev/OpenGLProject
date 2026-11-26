@@ -13,17 +13,20 @@
 #ifndef SUBJECT_H
 #define SUBJECT_H
 
-#include "observer.h"
+#include "observer/observer.h"
+
+#include <vector>
 
 class Subject {
+    std::vector<Observer*> observers;
 
 public:
 
-    void attach(Observer observer);
+    void attach(Observer* observer);
     
-    void detach(Observer observer);
+    void detach(Observer* observer);
 
-    void notify();
+    void notifyAll();
 };
 
 #endif // SUBJECT_H

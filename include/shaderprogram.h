@@ -20,10 +20,10 @@
 #include <glm/mat4x4.hpp>
 
 #include "shader.h"
-#include "cameraobserver.h"
+#include "observer/observer.h"
 #include "camera.h"
 
-class ShaderProgram : CameraObserver {
+class ShaderProgram : Observer {
     GLuint id = 0;
     Camera* camera;
 
@@ -52,7 +52,7 @@ public:
 
     void setUniform(const std::string& name, const glm::mat4& m) const;
 
-    void onCameraChanged(const Camera& camera) override;
+    void notify() override;
 };
 
 #endif // SHADERPROGRAM_H

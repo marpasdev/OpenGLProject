@@ -276,15 +276,15 @@ void Application::createScenes() {
 	auto programs = createPrograms(std::move(shaders));
 
 	objectInventory.push_back({"Tree", std::make_shared<DrawableObject>(
-		models.get("tree"), programs.at("tree"), std::make_shared<Scale>(0.1f)
+		models.get("tree"), programs.at("treephong"), std::make_shared<Scale>(0.1f)
 	)});
 	objectInventory.push_back({"Chair", std::make_shared<DrawableObject>(
 		models.get("orange_chair"), programs.at("texturephong"), std::make_shared<Scale>(0.2f), textures.get("orange_chair")
 	)});
 
-	skybox = std::make_optional(std::move(Skybox(programs.at("skybox"), { "cubemap/posx.jpg", "cubemap/negx.jpg",
-		"cubemap/posy.jpg", "cubemap/negy.jpg", "cubemap/posz.jpg", "cubemap/negz.jpg"},
-		models.get("skybox"))));
+	// skybox = std::make_optional(std::move(Skybox(programs.at("skybox"), { "cubemap/posx.jpg", "cubemap/negx.jpg",
+	// 	"cubemap/posy.jpg", "cubemap/negy.jpg", "cubemap/posz.jpg", "cubemap/negz.jpg"},
+	// 	models.get("skybox"))));
 
 	// create scenes
     std::vector<std::unique_ptr<DrawableObject>> objects;
@@ -407,7 +407,7 @@ void Application::createScenes() {
 	auto terrainTransform = std::make_shared<TransformComposite>();
 	terrainTransform->add(std::make_shared<Scale>(glm::vec3(0.1f, 0.1f, 0.1f)));
 	objects.push_back(std::make_unique<DrawableObject>(models.get("terrain"),
-									programs.at("texture"),
+									programs.at("texturephong"),
 									terrainTransform,
 									textures.get("grass")
 									));
@@ -418,7 +418,7 @@ void Application::createScenes() {
 		treeTransform->add(std::make_shared<Translation>(glm::vec3(dist(rng), 0.0f, dist(rng))));
 
 		auto tree = std::make_unique<DrawableObject>(models.get("tree"),
-										programs.at("tree"),
+										programs.at("treephong"),
 										treeTransform
 										);
 		tree->setUniform("shade", randomShade(rng));
@@ -430,7 +430,7 @@ void Application::createScenes() {
 		bushTransform->add(std::make_shared<Rotation>(glm::vec3(0.0f, glm::radians(randomAngle(rng)), 0.0f)));
 		bushTransform->add(std::make_shared<Translation>(glm::vec3(dist(rng), 0.0f, dist(rng))));
 		objects.push_back(std::make_unique<DrawableObject>(models.get("bush"),
-										programs.at("bush"),
+										programs.at("treephong"),
 										bushTransform
 										));
 	}
@@ -795,7 +795,6 @@ void Application::onKey(int key, int action) {
 		std::cout << "Current object: " << objectInventory.at(selectedObject).first << "\n";
 	}
 }
-
 
 void Application::run() {
 	double previousTime = glfwGetTime();

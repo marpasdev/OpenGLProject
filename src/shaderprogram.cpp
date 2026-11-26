@@ -18,6 +18,8 @@
 
 #include "shaderprogram.h"
 
+#include <observer/subject.h>
+
 ShaderProgram::ShaderProgram(const Shader& vertexShader, const Shader& fragmentShader, Camera* camera) 
     : camera(camera) {
     id = glCreateProgram();
@@ -39,7 +41,6 @@ ShaderProgram::ShaderProgram(const Shader& vertexShader, const Shader& fragmentS
     }
 
     camera->attach(this);
-
 }
 
 ShaderProgram::~ShaderProgram() {
@@ -126,11 +127,11 @@ void ShaderProgram::setUniform(const std::string& name, const glm::mat4& m) cons
     }
 }
 
-void ShaderProgram::onCameraChanged(const Camera& camera) {
-    setUniform("viewMatrix", camera.getView());
-    setUniform("projectionMatrix", camera.getProjection());
+void ShaderProgram::notify() {
+    setUniform("viewMatrix", camera->getView());
+    setUniform("projectionMatrix", camera->getProjection());
 
     if (glGetUniformLocation(this->id, "cameraPos") != -1) {
-        setUniform("cameraPos", camera.getPosition());
+        setUniform("cameraPos", camera->getPosition());
     }
 }

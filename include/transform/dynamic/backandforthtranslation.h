@@ -22,7 +22,7 @@ class BackAndForthTranslation : public Translation {
     glm::vec3 currentPos;
     int direction = 1;
     float speed;
-    float traveled = 0;
+    float parameter = 0;
 
 public:
     BackAndForthTranslation(const glm::vec3& start, const glm::vec3& end, float speed);

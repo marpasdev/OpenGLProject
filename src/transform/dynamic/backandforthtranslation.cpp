@@ -18,17 +18,16 @@ BackAndForthTranslation::BackAndForthTranslation(const glm::vec3& start, const g
 
 void BackAndForthTranslation::update(float deltaTime) {
     glm::vec3 directionVec = end - start;
-    currentPos += glm::normalize(directionVec) * speed * deltaTime * static_cast<float>(direction);
-    traveled += speed * deltaTime * static_cast<float>(direction);
 
-    float dist = glm::length(directionVec);
+    parameter += speed * deltaTime * static_cast<float>(direction);
+    currentPos = start + directionVec * parameter;
 
-    if (traveled >= dist) {
-        traveled = dist; 
+    if (parameter >= 1) {
+        parameter = 1; 
         currentPos = end;
         direction = -direction;
-    } else if (traveled <= 0) {
-        traveled = 0;
+    } else if (parameter <= 0) {
+        parameter = 0;
         currentPos = start;
         direction = -direction;
     }

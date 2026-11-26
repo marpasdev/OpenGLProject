@@ -15,11 +15,11 @@
 
 #include <glm/mat4x4.hpp>
 #include <glm/trigonometric.hpp>
-#include <vector>
+#include "observer/subject.h"
 
-class CameraObserver;
+class Observer;
 
-class Camera {
+class Camera : public Subject {
     glm::mat4 view;
     glm::mat4 projection;
 
@@ -30,11 +30,7 @@ class Camera {
     float yaw = glm::radians(90.0f);
     float pitch = 0.0f;
 
-    std::vector<CameraObserver*> observers;
-
     glm::vec2 resolution;
-
-    void notify() const;
 
     void updateView();
 
@@ -51,9 +47,6 @@ public:
     void setResolution(const glm::vec2& res);
 
     glm::vec2 getResolution() const;
-
-    void attach(CameraObserver* o);
-    void detach(CameraObserver* o);
 
     void rotate(float deltaYaw, float deltaPitch);
 
