@@ -31,6 +31,7 @@ add_executable(OpenGLProject
     src/main.cpp
     src/shader.cpp
     src/shaderprogram.cpp
+
     src/transform/transformcomposite.cpp
     src/transform/transformleaf.cpp
     src/transform/static/translation.cpp
@@ -38,9 +39,9 @@ add_executable(OpenGLProject
     src/transform/static/scale.cpp
     src/transform/dynamic/dynamicrotation.cpp
     src/transform/dynamic/backandforthtranslation.cpp
+
     src/model.cpp
     src/modelmanager.cpp
-    src/drawableobject.cpp
     src/scene.cpp
     src/application.cpp
     src/camera.cpp
@@ -50,6 +51,9 @@ add_executable(OpenGLProject
     src/pointlight.cpp
     src/transform/dynamic/beziermovement.cpp
     src/observer/subject.cpp
+
+    src/drawable_objects/drawableobject.cpp
+    src/drawable_objects/clockobject.cpp
 )
 
 target_include_directories(OpenGLProject

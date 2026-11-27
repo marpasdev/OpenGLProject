@@ -31,7 +31,7 @@
 #include "model.h"
 #include "modelmanager.h"
 #include "texturemanager.h"
-#include "skybox.h"
+// #include "skybox.h"
 #include <optional>
 
 #include "camera.h" 
@@ -60,8 +60,6 @@ class Application {
     ModelManager models;
     TextureManager textures;
 
-    std::optional<Skybox> skybox;
-
     std::optional<glm::vec3> placeStart;
 
     std::vector<std::pair<std::string, std::shared_ptr<DrawableObject>>> objectInventory;
@@ -73,8 +71,6 @@ class Application {
     void initializeGLFW(int width, int height);
 
     void processInput(float deltaTime);
-
-    glm::ivec3 getTimeHMS() const;
 
     std::unordered_map<std::string, std::unique_ptr<Shader>> createShaders() const;
 

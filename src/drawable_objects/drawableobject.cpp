@@ -12,11 +12,11 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
-#include "drawableobject.h"
+#include "drawable_objects/drawableobject.h"
 
-DrawableObject::DrawableObject(std::shared_ptr<Model> model, std::shared_ptr<ShaderProgram> program,
-    std::shared_ptr<TransformComponent> transform,
-    std::optional<std::shared_ptr<Texture>> texture)
+DrawableObject::DrawableObject(const std::shared_ptr<Model>& model, const std::shared_ptr<ShaderProgram>& program,
+    const std::shared_ptr<TransformComponent>& transform,
+    const std::optional<std::shared_ptr<Texture>>& texture)
     : model(std::move(model)), program(std::move(program)), transform(std::move(transform)),
         texture(texture) {}
 

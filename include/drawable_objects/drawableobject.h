@@ -38,9 +38,11 @@ class DrawableObject {
     void setUniforms() const;
     
 public:
-    DrawableObject(std::shared_ptr<Model> model, std::shared_ptr<ShaderProgram> program,
-        std::shared_ptr<TransformComponent> transform,
-        std::optional<std::shared_ptr<Texture>> texture = std::nullopt);
+    DrawableObject(const std::shared_ptr<Model>& model, const std::shared_ptr<ShaderProgram>& program,
+        const std::shared_ptr<TransformComponent>& transform,
+        const std::optional<std::shared_ptr<Texture>>& texture = std::nullopt);
+
+    ~DrawableObject() = default;
 
     std::shared_ptr<TransformComponent> getTransform() const;
 
@@ -52,7 +54,7 @@ public:
 
     void setUniform(const std::string& name, const UniformValue& value);
 
-    void update(float deltaTime);
+    virtual void update(float deltaTime);
 
     void draw() const;
 };

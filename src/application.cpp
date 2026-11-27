@@ -27,11 +27,6 @@
 #include "models/plain.h"
 #include "models/login.h"
 
-#include "models/space/sun.h"
-#include "models/space/earth.h"
-#include "models/space/moon.h"
-#include "models/space/mercury.h"
-#include "models/space/venus.h"
 #include "models/space/satellite.h"
 
 #include "models/clock.h"
@@ -47,6 +42,8 @@
 #include "transform/dynamic/backandforthtranslation.h"
 
 #include "skybox.h"
+
+#include "drawable_objects/clockobject.h"
 
 #include "application.h"
 
@@ -204,13 +201,7 @@ void Application::createModels() {
 	models.add("terrain", "teren.obj");
 
 	// solar system
-	models.add("sun", sun, sizeof(sun), VertexLayoutPreset::PosNorCol);
-	models.add("mercury", mercury, sizeof(mercury), VertexLayoutPreset::PosNorCol);
-	models.add("venus", venus, sizeof(venus), VertexLayoutPreset::PosNorCol);
-	// models.add("earth", earth, sizeof(earth), VertexLayoutPreset::PosNorCol);
-	models.add("moon", moon, sizeof(moon), VertexLayoutPreset::PosNorCol);
 	models.add("satellite", satellite, sizeof(satellite), VertexLayoutPreset::PosNorCol);
-
 	models.add("planet", "planet.obj");
 
 	models.add("clock", clockModel, sizeof(clockModel), VertexLayoutPreset::PosNorCol);
@@ -270,6 +261,17 @@ std::shared_ptr<TransformComposite> createPlanetTransform(float scale, float axi
 	return planetTransform;
 }
 
+glm::ivec3 getTimeHMS() {
+	std::time_t t = std::time(nullptr);
+	std::tm local{};
+#ifdef _WIN32
+	localtime_s(&local, &t);
+#else
+	localtime_r(&t, &local);
+#endif
+	return glm::ivec3(local.tm_hour, local.tm_min, local.tm_sec);
+}
+
 void Application::createScenes() {
 	auto shaders = createShaders();
 
@@ -282,9 +284,9 @@ void Application::createScenes() {
 		models.get("orange_chair"), programs.at("texturephong"), std::make_shared<Scale>(0.2f), textures.get("orange_chair")
 	)});
 
-	// skybox = std::make_optional(std::move(Skybox(programs.at("skybox"), { "cubemap/posx.jpg", "cubemap/negx.jpg",
+	// auto forestSkybox = std::make_optional(std::make_shared<Skybox>(programs.at("skybox"), { "cubemap/posx.jpg", "cubemap/negx.jpg",
 	// 	"cubemap/posy.jpg", "cubemap/negy.jpg", "cubemap/posz.jpg", "cubemap/negz.jpg"},
-	// 	models.get("skybox"))));
+	// 	models.get("skybox")));
 
 	// create scenes
     std::vector<std::unique_ptr<DrawableObject>> objects;
@@ -337,50 +339,15 @@ void Application::createScenes() {
 	std::uniform_real_distribution<float> randomAngle(0.0f, 360.0f);
 	std::uniform_real_distribution<float> randomShade(0.0f, 0.3f);
 	std::uniform_real_distribution<float> randomScale(0.7f, 1.0f);
-	
-	// auto skyTransform = std::make_shared<TransformComposite>();
-
-	// glm::vec3 dayColor{0.4f, 0.7f, 1.0f};
-	// glm::vec3 nightColor{0.01f, 0.01f, 0.06f};
-
-	float tm = glfwGetTime();
-	float cycleDuration = 600.0f;		// duration of day-night cycle in seconds
-	float cycle = fmod(tm, cycleDuration) / cycleDuration;
-	float cycleAngle = cycle * 360.0f;
-	float anglePerSecond = 360.0f / cycleDuration;
-
-	float daylight = (1.0f - cos(glm::radians(cycleAngle))) / 2.0f;
-
-	// glm::vec3 skyColor = glm::mix(nightColor, dayColor, daylight);
-
-	// skyTransform->add(std::make_shared<Scale>(50.0f));
-	// auto sky = std::make_unique<DrawableObject>(models.get("sphere"),
-	// 									programs.at("sky"),
-	// 									skyTransform
-	// 								);
-
-	// sky->setUniform("shade", skyColor);
-
-	// objects.push_back(std::move(sky));
 
 	auto clockTransform1 = std::make_shared<TransformComposite>();
 	clockTransform1->add(std::make_shared<Scale>(0.05f));
 	clockTransform1->add(std::make_shared<Rotation>(glm::vec3(glm::radians(90.0f), 0.0f, 0.0f)));
 	clockTransform1->add(std::make_shared<DynamicRotation>(glm::vec3(0.0f, 1.0f, 0.0f), glm::radians(360.0f / 24.0f)));
 	clockTransform1->add(std::make_shared<Translation>(glm::vec3(0.4f, 0.0f, 0.29f)));
-	auto clockObject1 = std::make_unique<DrawableObject>(models.get("clock"),
+	auto clockObject1 = std::make_unique<ClockObject>(models.get("clock"),
 								programs.at("clock"),
-								clockTransform1);
-
-	glm::ivec3 t = getTimeHMS();
-
-	float secAngle = glm::radians(-static_cast<float>(t.z % 60 * 6));
-	float minAngle = glm::radians(-static_cast<float>(t.y % 60 * 6) + glm::degrees(secAngle) / 60.0f);
-	float hourAngle = glm::radians(-static_cast<float>(t.x % 12 * 30) + glm::degrees(minAngle) / 12.0f);
-
-	clockObject1->setUniform("hourRot", glm::rotate(glm::mat4(1.0f), hourAngle, glm::vec3(0.0f, 0.0f, 1.0f)));							
-	clockObject1->setUniform("minuteRot", glm::rotate(glm::mat4(1.0f), minAngle, glm::vec3(0.0f, 0.0f, 1.0f)));							
-	clockObject1->setUniform("secondRot", glm::rotate(glm::mat4(1.0f), secAngle, glm::vec3(0.0f, 0.0f, 1.0f)));							
+								clockTransform1, getTimeHMS);
 
 	objects.push_back(std::move(clockObject1));						
 
@@ -388,22 +355,12 @@ void Application::createScenes() {
 	clockTransform2->add(std::make_shared<Translation>(glm::vec3(0.5f, 1.0f, 0.3f)));
 	clockTransform2->add(std::make_shared<Rotation>(glm::vec3(0.0f, glm::radians(30.0f), 0.0f)));
 	clockTransform2->add(std::make_shared<Scale>(0.05f));
-	auto clockObject2 = std::make_unique<DrawableObject>(models.get("clock"),
+	auto clockObject2 = std::make_unique<ClockObject>(models.get("clock"),
 								programs.at("clock"),
-								clockTransform2);
-
-	clockObject2->setUniform("hourRot", glm::rotate(glm::mat4(1.0f), hourAngle, glm::vec3(0.0f, 0.0f, 1.0f)));							
-	clockObject2->setUniform("minuteRot", glm::rotate(glm::mat4(1.0f), minAngle, glm::vec3(0.0f, 0.0f, 1.0f)));							
-	clockObject2->setUniform("secondRot", glm::rotate(glm::mat4(1.0f), secAngle, glm::vec3(0.0f, 0.0f, 1.0f)));							
+								clockTransform2, getTimeHMS);
 
 	objects.push_back(std::move(clockObject2));						
 
-	// auto plainTransform = std::make_shared<TransformComposite>();
-	// plainTransform->add(std::make_shared<Scale>(glm::vec3(10.0f, 0.0f, 10.0f)));
-	// objects.push_back(std::make_unique<DrawableObject>(models.get("plain"),
-	// 								programs.at("lightgreen"),
-	// 								plainTransform
-	// 								));
 	auto terrainTransform = std::make_shared<TransformComposite>();
 	terrainTransform->add(std::make_shared<Scale>(glm::vec3(0.1f, 0.1f, 0.1f)));
 	objects.push_back(std::make_unique<DrawableObject>(models.get("terrain"),
@@ -455,6 +412,7 @@ void Application::createScenes() {
 									programs.at("basic"),
 									signatureTransform
 								));
+	// scenes.push_back(Scene(std::move(objects), forestSkybox));
 	scenes.push_back(Scene(std::move(objects)));
 
 	// Scene 3 - Login
@@ -583,14 +541,9 @@ void Application::createScenes() {
 
 	// Scene 5 - Clock
 	auto clockTransform = std::make_shared<TransformComposite>();
-	auto clockObject = std::make_unique<DrawableObject>(models.get("clock"),
+	auto clockObject = std::make_unique<ClockObject>(models.get("clock"),
 								programs.at("clock"),
-								clockTransform);
-
-	clockObject->setUniform("hourRot", glm::rotate(glm::mat4(1.0f), hourAngle, glm::vec3(0.0f, 0.0f, 1.0f)));							
-	clockObject->setUniform("minuteRot", glm::rotate(glm::mat4(1.0f), minAngle, glm::vec3(0.0f, 0.0f, 1.0f)));							
-	clockObject->setUniform("secondRot", glm::rotate(glm::mat4(1.0f), secAngle, glm::vec3(0.0f, 0.0f, 1.0f)));							
-	// clockObject->setTransform(std::make_shared<DynamicRotation>(glm::vec3(0.0f, 1.0f, 0.0f), glm::radians(360.0f / 6.0f)));
+								clockTransform, getTimeHMS);
 
 	objects.push_back(std::move(clockObject));						
 	objects.push_back(std::make_unique<DrawableObject>(models.get("login"),
@@ -809,35 +762,6 @@ void Application::run() {
 		float deltaTime = static_cast<float>(now - previousTime);
 		previousTime = now;
 
-	glm::ivec3 t = getTimeHMS();
-
-	float secAngle = glm::radians(-static_cast<float>(t.z % 60 * 6));
-	float minAngle = glm::radians(-static_cast<float>(t.y % 60 * 6) + glm::degrees(secAngle) / 60.0f);
-	float hourAngle = glm::radians(-static_cast<float>(t.x % 12 * 30) + glm::degrees(minAngle) / 12.0f);
-
-	scenes[5].getObject(0)->setUniform("hourRot", glm::rotate(glm::mat4(1.0f), hourAngle, glm::vec3(0.0f, 0.0f, 1.0f)));							
-	scenes[5].getObject(0)->setUniform("minuteRot", glm::rotate(glm::mat4(1.0f), minAngle, glm::vec3(0.0f, 0.0f, 1.0f)));							
-	scenes[5].getObject(0)->setUniform("secondRot", glm::rotate(glm::mat4(1.0f), secAngle, glm::vec3(0.0f, 0.0f, 1.0f)));							
-	for (size_t i = 0; i <= 1; ++i) {
-		scenes[2].getObject(i)->setUniform("hourRot", glm::rotate(glm::mat4(1.0f), hourAngle, glm::vec3(0.0f, 0.0f, 1.0f)));							
-		scenes[2].getObject(i)->setUniform("minuteRot", glm::rotate(glm::mat4(1.0f), minAngle, glm::vec3(0.0f, 0.0f, 1.0f)));							
-		scenes[2].getObject(i)->setUniform("secondRot", glm::rotate(glm::mat4(1.0f), secAngle, glm::vec3(0.0f, 0.0f, 1.0f)));							
-	}
-
-	// glm::vec3 dayColor{0.4f, 0.7f, 1.0f};
-	// glm::vec3 nightColor{0.01f, 0.01f, 0.06f};
-
-	// float tm = glfwGetTime();
-	// float cycleDuration = 600.0f;		// duration of day-night cycle in seconds
-	// float cycle = fmod(tm, cycleDuration) / cycleDuration;
-	// float cycleAngle = cycle * 360.0f;
-
-	// float daylight = (1.0f - cos(glm::radians(cycleAngle))) / 2.0f;
-
-	// glm::vec3 skyColor = glm::mix(nightColor, dayColor, daylight);
-
-	// scenes[2].getObject(0)->setUniform("shade", skyColor);
-
 		// handle input
 	if (glfwGetKey(window.get(), GLFW_KEY_W) == GLFW_PRESS) {
 		camera.moveForward((run ? runMultiplier : 1.0f) * speed * deltaTime);
@@ -859,14 +783,6 @@ void Application::run() {
 	}
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-		if (currentScene == 7 
-			|| currentScene == 2
-		) {
-			if (skybox.has_value()) {
-				skybox->draw();
-			}
-		}
 
 		scenes[currentScene].drawSkybox();
 
@@ -1041,15 +957,4 @@ void Application::getVersionInfo() const {
 	int major, minor, revision;
 	glfwGetVersion(&major, &minor, &revision);
 	printf("Using GLFW %i.%i.%i\n", major, minor, revision);
-}
-
-glm::ivec3 Application::getTimeHMS() const {
-	std::time_t t = std::time(nullptr);
-	std::tm local{};
-#ifdef _WIN32
-	localtime_s(&local, &t);
-#else
-	localtime_r(&t, &local);
-#endif
-	return glm::ivec3(local.tm_hour, local.tm_min, local.tm_sec);
 }

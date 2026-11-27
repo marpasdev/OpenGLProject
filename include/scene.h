@@ -17,7 +17,7 @@
 #include <memory>
 #include <optional>
 
-#include "drawableobject.h"
+#include "drawable_objects/drawableobject.h"
 #include "camera.h"
 #include "skybox.h"
 #include "pointlight.h"

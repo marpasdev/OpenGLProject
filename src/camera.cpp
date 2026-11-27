@@ -17,8 +17,6 @@
 #include <glm/vec3.hpp>
 #include <glm/trigonometric.hpp>
 
-#include <algorithm>
-
 Camera::Camera(const glm::vec3& pos)
 : eye(pos) {
     front = eye + glm::vec3(0.0f, 0.0f, 1.0f);
