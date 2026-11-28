@@ -19,6 +19,7 @@
 #include "shaderprogram.h"
 #include "transform/transformcomponent.h"
 #include "texture.h"
+#include "lighting/material.h"
 
 #include <memory>
 #include <variant>
@@ -34,13 +35,15 @@ class DrawableObject {
     std::shared_ptr<TransformComponent> transform;
     std::unordered_map<std::string, UniformValue> uniforms;
     std::optional<std::shared_ptr<Texture>> texture;
+    std::optional<Material> material;
 
     void setUniforms() const;
     
 public:
     DrawableObject(const std::shared_ptr<Model>& model, const std::shared_ptr<ShaderProgram>& program,
         const std::shared_ptr<TransformComponent>& transform,
-        const std::optional<std::shared_ptr<Texture>>& texture = std::nullopt);
+        const std::optional<std::shared_ptr<Texture>>& texture = std::nullopt,
+        const std::optional<Material>& material = std::nullopt);
 
     ~DrawableObject() = default;
 

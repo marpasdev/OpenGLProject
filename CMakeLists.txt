@@ -48,12 +48,14 @@ add_executable(OpenGLProject
     src/texture.cpp
     src/texturemanager.cpp
     src/skybox.cpp
-    src/pointlight.cpp
     src/transform/dynamic/beziermovement.cpp
     src/observer/subject.cpp
 
     src/drawable_objects/drawableobject.cpp
     src/drawable_objects/clockobject.cpp
+
+    src/lighting/pointlight.cpp
+    src/lighting/material.cpp
 )
 
 target_include_directories(OpenGLProject

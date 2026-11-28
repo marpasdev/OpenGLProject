@@ -11,8 +11,8 @@ uniform mat4 projectionMatrix=mat4(1.0);
 
 void main()
 {
-    uvw = uvwCoords;
     uvw = vertexPosition;
+
     vec4 pos = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(vertexPosition, 1.0);
     gl_Position = pos.xyww;
 }

@@ -100,6 +100,8 @@ void Application::initialize(int windowWidth, int windowHeight) {
 
 	glEnable(GL_DEPTH_TEST);
 	glEnable(GL_STENCIL_TEST);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 }
 
 std::unordered_map<std::string, std::unique_ptr<Shader>> Application::createShaders() const {
@@ -145,6 +147,9 @@ std::unordered_map<std::string, std::unique_ptr<Shader>> Application::createShad
 	shaders["v_skybox"] = std::make_unique<Shader>(GL_VERTEX_SHADER, "shaders/vertex/skybox.vert");
 	shaders["f_skybox"] = std::make_unique<Shader>(GL_FRAGMENT_SHADER, "shaders/fragment/skybox.frag");
 
+	shaders["v_clockphong"] = std::make_unique<Shader>(GL_VERTEX_SHADER, "shaders/vertex/clockphong.vert");
+	shaders["f_clockphong"] = std::make_unique<Shader>(GL_FRAGMENT_SHADER, "shaders/fragment/clockphong.frag");
+
 	return std::move(shaders);
 }
 
@@ -172,6 +177,8 @@ std::unordered_map<std::string, std::shared_ptr<ShaderProgram>> Application::cre
 
 	programs["texturephong"] = std::make_unique<ShaderProgram>(*shaders.at("v_texturephong"), *shaders.at("f_texturephong"), &camera);
 	programs["skybox"] = std::make_unique<ShaderProgram>(*shaders.at("v_skybox"), *shaders.at("f_skybox"), &camera);
+
+	programs["clockphong"] = std::make_unique<ShaderProgram>(*shaders.at("v_clockphong"), *shaders.at("f_clockphong"), &camera);
 	return programs;
 }
 
@@ -203,6 +210,7 @@ void Application::createModels() {
 	// solar system
 	models.add("satellite", satellite, sizeof(satellite), VertexLayoutPreset::PosNorCol);
 	models.add("planet", "planet.obj");
+	models.add("saturn_ring", "saturn_ring.obj");
 
 	models.add("clock", clockModel, sizeof(clockModel), VertexLayoutPreset::PosNorCol);
 
@@ -249,6 +257,9 @@ void Application::createTextures() {
 	textures.add("mars", "mars2k.jpg");
 	textures.add("jupiter", "jupiter2k.jpg");
 	textures.add("saturn", "saturn2k.jpg");
+	textures.add("saturn_ring", "saturnring2k.png");
+	textures.add("uranus", "uranus2k.jpg");
+	textures.add("neptune", "neptune2k.jpg");
 }
 
 std::shared_ptr<TransformComposite> createPlanetTransform(float scale, float axialTilt, float spinLengthInDays, float yearLength, float distance) {
@@ -257,7 +268,7 @@ std::shared_ptr<TransformComposite> createPlanetTransform(float scale, float axi
 	planetTransform->add(std::make_shared<DynamicRotation>(0.0f, glm::vec3{0.0f, 1.0f, 0.0f}, glm::radians(360.0f / spinLengthInDays), true));
 	planetTransform->add(std::make_shared<Rotation>(glm::vec3{glm::radians(axialTilt), 0.0f, 0.0f}));
 	planetTransform->add(std::make_shared<Translation>(glm::vec3{distance, 0.0f, 0.0f}));
-	planetTransform->add(std::make_shared<DynamicRotation>(0.0f, glm::vec3{0.0f, 1.0f, 0.0f}, glm::radians(360.0f / yearLength), false));
+	planetTransform->add(std::make_shared<DynamicRotation>(0.0f, glm::vec3{0.0f, 1.0f, 0.0f}, glm::radians(360.0f / yearLength * 100), false));
 	return planetTransform;
 }
 
@@ -283,10 +294,21 @@ void Application::createScenes() {
 	objectInventory.push_back({"Chair", std::make_shared<DrawableObject>(
 		models.get("orange_chair"), programs.at("texturephong"), std::make_shared<Scale>(0.2f), textures.get("orange_chair")
 	)});
+	objectInventory.push_back({"Clock", std::make_shared<ClockObject>(
+		models.get("clock"), programs.at("clockphong"), std::make_shared<Scale>(0.05f), getTimeHMS
+	)});
 
-	// auto forestSkybox = std::make_optional(std::make_shared<Skybox>(programs.at("skybox"), { "cubemap/posx.jpg", "cubemap/negx.jpg",
-	// 	"cubemap/posy.jpg", "cubemap/negy.jpg", "cubemap/posz.jpg", "cubemap/negz.jpg"},
-	// 	models.get("skybox")));
+	auto forestSkybox = std::make_optional(std::make_shared<Skybox>(programs.at("skybox"), 
+		std::array<std::string, 6>{ "cubemap/posx.jpg", "cubemap/negx.jpg",
+		"cubemap/posy.jpg", "cubemap/negy.jpg", "cubemap/posz.jpg", "cubemap/negz.jpg"},
+		models.get("skybox")));
+	
+	auto spaceSkybox = std::make_optional(std::make_shared<Skybox>(programs.at("skybox"), 
+		std::array<std::string, 6>{ 
+		"space_cubemap/posx.jpg", "space_cubemap/negx.jpg",
+		"space_cubemap/posy.jpg", "space_cubemap/negy.jpg", "space_cubemap/posz.jpg",
+		"space_cubemap/negz.jpg"},
+		models.get("skybox")));
 
 	// create scenes
     std::vector<std::unique_ptr<DrawableObject>> objects;
@@ -346,7 +368,7 @@ void Application::createScenes() {
 	clockTransform1->add(std::make_shared<DynamicRotation>(glm::vec3(0.0f, 1.0f, 0.0f), glm::radians(360.0f / 24.0f)));
 	clockTransform1->add(std::make_shared<Translation>(glm::vec3(0.4f, 0.0f, 0.29f)));
 	auto clockObject1 = std::make_unique<ClockObject>(models.get("clock"),
-								programs.at("clock"),
+								programs.at("clockphong"),
 								clockTransform1, getTimeHMS);
 
 	objects.push_back(std::move(clockObject1));						
@@ -366,7 +388,8 @@ void Application::createScenes() {
 	objects.push_back(std::make_unique<DrawableObject>(models.get("terrain"),
 									programs.at("texturephong"),
 									terrainTransform,
-									textures.get("grass")
+									textures.get("grass"),
+									std::make_optional(Material(256, 0.2f))
 									));
 	for (size_t i = 0; i < 74; ++i) {
 		auto treeTransform = std::make_shared<TransformComposite>();
@@ -392,28 +415,13 @@ void Application::createScenes() {
 										));
 	}
 	
-	// auto forestSunTransform = std::make_shared<TransformComposite>();
-	// forestSunTransform->add(std::make_shared<Scale>(1.0f));
-	// forestSunTransform->add(std::make_shared<Translation>(glm::vec3(0.0f, -12.0f, 12.0f)));
-	// forestSunTransform->add(std::make_shared<DynamicRotation>(0.0f, glm::vec3(1.0f, 0.0f, 0.0f), glm::radians(anglePerSecond), -1.0f));
-	// objects.push_back(std::make_unique<DrawableObject>(models.get("sphere"),
-	// 								 programs.at("yellow"),
-	// 								 forestSunTransform
-	// 								 ));
-	// auto forestMoonTransform = std::make_shared<TransformComposite>();
-	// forestMoonTransform->add(std::make_shared<Scale>(1.0f));
-	// forestMoonTransform->add(std::make_shared<Translation>(glm::vec3(0.0f, 12.0f, -12.0f)));
-	// forestMoonTransform->add(std::make_shared<DynamicRotation>(0.0f, glm::vec3(1.0f, 0.0f, 0.0f), glm::radians(anglePerSecond), 1.0f));
-	// objects.push_back(std::make_unique<DrawableObject>(models.get("moon"),
-	// 								 programs.at("pvm9"),
-	// 								 forestMoonTransform
-	// 								 ));
 	objects.push_back(std::make_unique<DrawableObject>(models.get("login"),
 									programs.at("basic"),
 									signatureTransform
 								));
 	// scenes.push_back(Scene(std::move(objects), forestSkybox));
-	scenes.push_back(Scene(std::move(objects)));
+	scenes.push_back(Scene(std::move(objects), spaceSkybox));
+	// scenes.push_back(Scene(std::move(objects)));
 
 	// Scene 3 - Login
 	objects.clear();
@@ -424,7 +432,7 @@ void Application::createScenes() {
 									programs.at("basic"),
 									loginTransform
 								));
-	scenes.push_back(Scene(std::move(objects)));
+	scenes.push_back(Scene(std::move(objects), spaceSkybox));
 	
 	// Scene 4 - Solar system
 	objects.clear();
@@ -449,7 +457,7 @@ void Application::createScenes() {
 	mercuryTransform->add(std::make_shared<DynamicRotation>(0.0f, glm::vec3{0.0f, 1.0f, 0.0f}, glm::radians(360.0f / 115.88f), false));
 	objects.push_back(std::make_unique<DrawableObject>(models.get("planet"),
 			programs.at("texturephong"), mercuryTransform,
-			textures.get("mercury")));
+			textures.get("mercury"), std::make_optional(Material(2, 0.2f))));
 			
 	// Venus
 	auto venusTransform = std::make_shared<TransformComposite>();
@@ -459,7 +467,8 @@ void Application::createScenes() {
 	venusTransform->add(std::make_shared<Translation>(glm::vec3{1.3f, 0.0f, 0.0f}));
 	venusTransform->add(std::make_shared<DynamicRotation>(0.0f, glm::vec3{0.0f, 1.0f, 0.0f}, glm::radians(360.0f / 224.7f), false));
 	objects.push_back(std::make_unique<DrawableObject>(models.get("planet"),
-			programs.at("texturephong"), venusTransform, textures.get("venus")));
+			programs.at("texturephong"), venusTransform, textures.get("venus"), 
+			std::make_optional(Material(2, 0.2f))));
 
 	// Earth
 	auto earthTransform = std::make_shared<TransformComposite>();
@@ -472,7 +481,7 @@ void Application::createScenes() {
 	objects.push_back(std::make_unique<DrawableObject>(models.get("planet"),
 			programs.at("texturephong"),
 			earthTransform,
-			textures.get("earth")
+			textures.get("earth"), std::make_optional(Material(2, 0.2f))
 			));
 
 	// Moon
@@ -487,19 +496,19 @@ void Application::createScenes() {
 	objects.push_back(std::make_unique<DrawableObject>(models.get("planet"),
 			programs.at("texturephong"),
 			moonTransform,
-			textures.get("moon")
+			textures.get("moon"), std::make_optional(Material(2, 0.2f))
 			));
 
-	auto satelliteTransform = std::make_shared<TransformComposite>();
-	satelliteTransform->add(std::make_shared<Scale>(0.07f));
-	satelliteTransform->add(std::make_shared<Rotation>(glm::vec3{glm::radians(0.0f), 0.0f, glm::radians(90.0f)}));
-	satelliteTransform->add(std::make_shared<Translation>(glm::vec3{2.1f, 0.0f, 0.0f}));
-	satelliteTransform->add(std::make_shared<DynamicRotation>(glm::vec3{0.0f, 1.0f, 0.0f}, glm::radians(360.0f / 72.0f)));
+	// auto satelliteTransform = std::make_shared<TransformComposite>();
+	// satelliteTransform->add(std::make_shared<Scale>(0.07f));
+	// satelliteTransform->add(std::make_shared<Rotation>(glm::vec3{glm::radians(0.0f), 0.0f, glm::radians(90.0f)}));
+	// satelliteTransform->add(std::make_shared<Translation>(glm::vec3{2.1f, 0.0f, 0.0f}));
+	// satelliteTransform->add(std::make_shared<DynamicRotation>(glm::vec3{0.0f, 1.0f, 0.0f}, glm::radians(360.0f / 72.0f)));
 
-	objects.push_back(std::make_unique<DrawableObject>(models.get("satellite"),
-			programs.at("phong9"),
-			satelliteTransform
-			));
+	// objects.push_back(std::make_unique<DrawableObject>(models.get("satellite"),
+	// 		programs.at("phong9"),
+	// 		satelliteTransform
+	// 		));
 
 	auto marsTransform = std::make_shared<TransformComposite>();
 	marsTransform->add(std::make_shared<Scale>(glm::vec3{-baseScale, baseScale, baseScale} * 0.532f));
@@ -511,29 +520,46 @@ void Application::createScenes() {
 	objects.push_back(std::make_unique<DrawableObject>(models.get("planet"),
 			programs.at("texturephong"),
 			marsTransform,
-			textures.get("mars")
+			textures.get("mars"), std::make_optional(Material(2, 0.2f))
 			));
 
 	objects.push_back(std::make_unique<DrawableObject>(models.get("planet"),
 			programs.at("texturephong"),
-			createPlanetTransform(baseScale * 11.21f, glm::radians(3.13f), 10.0f / 24.0f, 11.86 * 365.0f, 9.37f),
-			textures.get("jupiter")
+			createPlanetTransform(baseScale * 11.21f * 0.3f, 3.13f, 10.0f / 24.0f, 11.86 * 365.0f, 9.37f * 0.3f),
+			textures.get("jupiter"), std::make_optional(Material(2, 0.2f))
 			));
 
 	objects.push_back(std::make_unique<DrawableObject>(models.get("planet"),
 			programs.at("texturephong"),
-			createPlanetTransform(baseScale * 9.45, glm::radians(26.73f), 10.5f / 24.0f, 29.46 * 365.0f, 17.17f),
-			textures.get("saturn")
+			createPlanetTransform(baseScale * 9.45 * 0.3f, 26.73f, 10.5f / 24.0f, 29.46 * 365.0f, 17.17f * 0.3f),
+			textures.get("saturn"), std::make_optional(Material(2, 0.2f))
 			));
+
+	objects.push_back(std::make_unique<DrawableObject>(models.get("saturn_ring"),
+			programs.at("texture"),
+			createPlanetTransform(baseScale * 9.45 * 0.3f, 26.73f, 10.5f / 24.0f, 29.46 * 365.0f, 17.17f * 0.3f),
+			textures.get("saturn_ring")/*, std::make_optional(Material())*/
+			));
+
+	objects.push_back(std::make_unique<DrawableObject>(models.get("planet"),
+			programs.at("texturephong"),
+			createPlanetTransform(baseScale * 9.45 * 0.3f, 98.0f, 10.5f / 24.0f, 29.46 * 365.0f, 21.17f * 0.3f),
+			textures.get("uranus"), std::make_optional(Material(2, 0.2f))
+			));
+
+	objects.push_back(std::make_unique<DrawableObject>(models.get("planet"),
+			programs.at("texturephong"),
+			createPlanetTransform(baseScale * 9.45 * 0.3f, 28.0f, 10.5f / 24.0f, 29.46 * 365.0f, 25.17f * 0.3f),
+			textures.get("neptune"), std::make_optional(Material(2, 0.2f))
+			));
+
+	auto spaceSignatureTransform = std::make_shared<TransformComposite>();
+	spaceSignatureTransform->add(std::make_shared<Scale>(0.1f));
 
 	objects.push_back(std::make_unique<DrawableObject>(models.get("login"),
 									programs.at("basic"),
-									signatureTransform
+									spaceSignatureTransform
 								));
-
-	auto spaceSkybox = std::make_optional(std::make_shared<Skybox>(programs.at("skybox"), 
-	std::array<std::string, 6>{"milkyway2k.jpg", "milkyway2k.jpg", "stars2k.jpg",
-		"stars2k.jpg", "milkyway2k.jpg", "milkyway2k.jpg"}, models.get("skybox")));
 
 	scenes.push_back(Scene(std::move(objects), spaceSkybox));
 
@@ -581,7 +607,7 @@ void Application::createScenes() {
 									));
 		}
 	}
-
+	
 	objects.push_back(std::make_unique<DrawableObject>(models.get("login"),
 									programs.at("basic"),
 									signatureTransform
@@ -611,6 +637,15 @@ void Application::createScenes() {
 	whiteboardTransform->add(std::make_shared<Scale>(glm::vec3{0.2f, 0.2f, -0.2f}));
 	whiteboardTransform->add(std::make_shared<Rotation>(glm::vec3{0.0f, glm::radians(180.0f), 0.0f}));
 	whiteboardTransform->add(std::make_shared<Translation>(glm::vec3{0.76f, 0.0f, 0.7f}));
+
+	
+	auto classroomClockTransform = std::make_shared<TransformComposite>();
+	classroomClockTransform->add(std::make_shared<Scale>(0.05f));
+	classroomClockTransform->add(std::make_shared<Rotation>(glm::vec3{0.0f, glm::radians(90.0f), 0.0f}));
+	classroomClockTransform->add(std::make_shared<Translation>(glm::vec3{0.77f, 0.5f, 1.3f}));
+	objects.push_back(std::make_unique<ClockObject>(models.get("clock"),
+			programs.at("clockphong"),
+			classroomClockTransform, getTimeHMS));
 
 	for (int tableX = -1; tableX < 2; ++tableX) {
 		for (int tableZ = 0; tableZ < 3; ++tableZ) {
@@ -684,8 +719,12 @@ void Application::createScenes() {
 									programs.at("basic"),
 									signatureTransform
 								));
+	objects.push_back(std::make_unique<DrawableObject>(models.get("terrain"),
+									programs.at("texturephong"),
+									terrainTransform, textures.get("grass")
+								));
 
-	scenes.push_back(Scene(std::move(objects)));
+	scenes.push_back(Scene(std::move(objects), forestSkybox));
 
 }
 

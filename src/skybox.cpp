@@ -1,7 +1,7 @@
 /**
  * @file skybox.cpp
  *
- * @brief 
+ * @brief Represents a skybox.
  *
  * @author Marek Pastva
  * 

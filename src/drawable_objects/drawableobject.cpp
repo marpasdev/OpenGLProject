@@ -16,9 +16,10 @@
 
 DrawableObject::DrawableObject(const std::shared_ptr<Model>& model, const std::shared_ptr<ShaderProgram>& program,
     const std::shared_ptr<TransformComponent>& transform,
-    const std::optional<std::shared_ptr<Texture>>& texture)
+    const std::optional<std::shared_ptr<Texture>>& texture,
+    const std::optional<Material>& material)
     : model(std::move(model)), program(std::move(program)), transform(std::move(transform)),
-        texture(texture) {}
+        texture(texture), material(material) {}
 
 std::shared_ptr<TransformComponent> DrawableObject::getTransform() const {
     return transform;
@@ -50,6 +51,11 @@ void DrawableObject::setUniforms() const {
 
     if (texture.has_value()) {
         program->setUniform("textureUnitID", 0);
+    }
+
+    if (material.has_value()) {
+        program->setUniform("shininess", material->getShininess());
+        program->setUniform("specularIntensity", material->getSpecularIntensity());
     }
 }
 

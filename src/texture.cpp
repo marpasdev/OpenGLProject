@@ -1,7 +1,7 @@
 /**
  * @file texture.cpp
  *
- * @brief 
+ * @brief Represents a texture.
  *
  * @author Marek Pastva
  * 

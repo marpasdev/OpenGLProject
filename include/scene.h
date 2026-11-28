@@ -20,13 +20,12 @@
 #include "drawable_objects/drawableobject.h"
 #include "camera.h"
 #include "skybox.h"
-#include "pointlight.h"
+#include "lighting/pointlight.h"
 
 class Scene {
     std::vector<std::unique_ptr<DrawableObject>> objects;
     std::optional<std::shared_ptr<Skybox>> skybox;
-    // std::optional<PointLight> light;
-    // std::vector<PointLight> lights;
+    std::vector<PointLight> pointLights;
 
 public:
     Scene(std::vector<std::unique_ptr<DrawableObject>> drawableObjects, std::optional<std::shared_ptr<Skybox>> skybox = std::nullopt);
